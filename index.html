@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AETHER TAVERN • Multi-Agent Arcane Ecosystem</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=UnifrakturCook:wght@700&family=Playfair+Display:wght@700&family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@500;600&display=swap');
+        
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+        
+        .fantasy-font {
+            font-family: 'Playfair Display', 'UnifrakturCook', Georgia, serif;
+        }
+        
+        .rune {
+            font-family: 'UnifrakturCook', cursive;
+            letter-spacing: 2px;
+        }
+        
+        .tavern-bg {
+            background: linear-gradient(#1a120b, #2c2118);
+            background-image: 
+                radial-gradient(circle at 25% 30%, rgba(120, 80, 40, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 75% 70%, rgba(180, 120, 60, 0.1) 0%, transparent 60%);
+        }
+        
+        .parchment {
+            background: #f4e9d8;
+            color: #3f2a1f;
+            box-shadow: inset 0 0 40px rgba(60, 40, 20, 0.2);
+        }
+        
+        .agent-card {
+            transition: all 0.3s cubic-bezier(0.23, 1.0, 0.32, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .agent-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.4);
+        }
+        
+        .agent-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, transparent, rgba(0,0,0,0.3));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .agent-card:hover::after {
+            opacity: 1;
+        }
+        
+        .modal {
+            animation: fadeInScale 0.2s ease forwards;
+        }
+        
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        
+        .chat-bubble-agent {
+            background: #2c2118;
+            border: 1px solid #5c4633;
+        }
+        
+        .message-enter {
+            animation: messagePop 0.3s ease forwards;
+        }
+        
+        .candle-flicker {
+            animation: flicker 1.5s infinite alternate ease-in-out;
+        }
+        
+        .nav-active {
+            border-bottom: 2px solid #c9a26f;
+            color: #f4e9d8;
+        }
+        
+        .fantasy-border {
+            border-image: linear-gradient(#c9a26f, #5c4633) 1;
+        }
+        
+        .agent-portrait {
+            transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.3s ease;
+        }
+        
+        .agent-portrait:hover {
+            transform: scale(1.08) rotate(1deg);
+            box-shadow: 0 0 0 6px rgba(201, 162, 111, 0.2);
+        }
+        
+        .section-header {
+            font-family: 'Playfair Display', Georgia, serif;
+            letter-spacing: -0.02em;
+        }
+    </style>
+</head>
+<body class="bg-[#1a120b] text-[#e8d9b8]">
+    <!-- Top Navigation -->
+    <nav class="border-b border-[#5c4633] bg-[#2c2118]/95 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-x-4">
+                    <div class="flex items-center gap-x-3">
+                        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#c9a26f] via-[#8b6f47] to-[#5c4633] flex items-center justify-center shadow-inner">
+                            <i class="fa-solid fa-dungeon text-[#1a120b] text-2xl"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-3xl tracking-tighter fantasy-font">AETHER TAVERN</div>
+                            <div class="text-[10px] text-[#8b6f47] -mt-1.5 font-mono tracking-[2px]">THE VEIL IS THIN • PARTY LEVEL <span id="party-level">12</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-x-8 text-sm">
+                    <div onclick="showView('tavern')" class="cursor-pointer flex items-center gap-x-2 px-4 py-1.5 hover:bg-[#3f2a1f] rounded-2xl transition-colors nav-tab" id="nav-tavern">
+                        <i class="fa-solid fa-home"></i>
+                        <span class="font-medium">The Hall</span>
+                    </div>
+                    <div onclick="showView('quests')" class="cursor-pointer flex items-center gap-x-2 px-4 py-1.5 hover:bg-[#3f2a1f] rounded-2xl transition-colors nav-tab" id="nav-quests">
+                        <i class="fa-solid fa-scroll"></i>
+                        <span class="font-medium">Quest Board</span>
+                    </div>
+                    <div onclick="showView('party')" class="cursor-pointer flex items-center gap-x-2 px-4 py-1.5 hover:bg-[#3f2a1f] rounded-2xl transition-colors nav-tab" id="nav-party">
+                        <i class="fa-solid fa-users"></i>
+                        <span class="font-medium">The Party</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-x-4">
+                    <div class="flex items-center bg-[#3f2a1f] rounded-2xl px-4 py-1 text-sm border border-[#5c4633]">
+                        <div class="flex items-center gap-x-2">
+                            <i class="fa-solid fa-gem text-[#c9a26f]"></i>
+                            <span id="party-xp" class="font-mono font-semibold">2,840</span>
+                            <span class="text-[#8b6f47] text-xs">XP</span>
+                        </div>
+                    </div>
+                    <div onclick="showInventory()" class="cursor-pointer flex items-center gap-x-2 px-3 py-1.5 bg-[#3f2a1f] hover:bg-[#5c4633] rounded-2xl text-sm border border-[#5c4633] transition-colors">
+                        <i class="fa-solid fa-briefcase"></i>
+                        <span>Artifacts</span>
+                        <span id="artifact-count" class="font-mono bg-[#1a120b] px-2 rounded-xl text-xs py-px">7</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-6 pt-8 pb-16">
+        
+        <!-- TAVERN VIEW -->
+        <div id="view-tavern">
+            <div class="flex justify-between items-end mb-6 px-1">
+                <div>
+                    <div class="uppercase tracking-[3px] text-xs text-[#8b6f47]">THE GATHERING PLACE</div>
+                    <div class="text-5xl font-bold fantasy-font tracking-tighter">The Hall of Veiled Flames</div>
+                </div>
+                <div class="text-right text-sm text-[#8b6f47]">
+                    <div>8 Agents currently in residence</div>
+                    <div class="text-xs">Click any portrait to begin conversation</div>
+                </div>
+            </div>
+
+            <!-- Tavern Visual Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-5" id="agent-grid">
+                <!-- Populated by JS -->
+            </div>
+
+            <div class="mt-8 text-center">
+                <button onclick="callTheParty()" 
+                        class="px-8 py-3 bg-[#5c4633] hover:bg-[#8b6f47] transition-colors rounded-2xl flex items-center gap-x-3 mx-auto text-sm border border-[#c9a26f]/30">
+                    <i class="fa-solid fa-users"></i>
+                    <span>CALL THE ENTIRE PARTY</span>
+                </button>
+                <p class="text-xs text-[#8b6f47] mt-2">Summon multiple agents to discuss a topic together</p>
+            </div>
+        </div>
+
+        <!-- QUEST BOARD VIEW -->
+        <div id="view-quests" class="hidden">
+            <div class="max-w-4xl mx-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <div class="uppercase tracking-[3px] text-xs text-[#8b6f47]">ADVENTURE AWAITS</div>
+                        <div class="text-4xl font-bold fantasy-font">Quest Board</div>
+                    </div>
+                    <button onclick="showNewQuestModal()" class="px-5 py-2 bg-[#c9a26f] text-[#1a120b] rounded-2xl text-sm font-semibold flex items-center gap-x-2 hover:bg-white transition-colors">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Post New Quest</span>
+                    </button>
+                </div>
+
+                <div class="space-y-3" id="quest-list">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- PARTY / CODEX VIEW -->
+        <div id="view-party" class="hidden max-w-4xl mx-auto">
+            <div class="text-center mb-8">
+                <div class="uppercase tracking-[3px] text-xs text-[#8b6f47]">YOUR CHOSEN COMPANIONS</div>
+                <div class="text-4xl font-bold fantasy-font">The Veilwalkers</div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="party-summary">
+                <!-- JS populated summary cards -->
+            </div>
+
+            <div class="mt-8 p-6 bg-[#2c2118] border border-[#5c4633] rounded-3xl">
+                <div class="font-semibold mb-3 flex items-center gap-x-2">
+                    <i class="fa-solid fa-book text-[#c9a26f]"></i>
+                    <span>Party Codex — Recent Insights</span>
+                </div>
+                <div id="recent-insights" class="text-sm text-[#c9a26f]/80 space-y-2">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat Modal -->
+    <div id="chat-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+        <div class="w-full max-w-2xl bg-[#2c2118] border border-[#5c4633] rounded-3xl overflow-hidden shadow-2xl modal" style="max-height: 85vh; display: flex; flex-direction: column;">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-[#5c4633] flex items-center justify-between" id="chat-header">
+                <!-- JS injected -->
+            </div>
+
+            <!-- Messages -->
+            <div id="chat-messages" class="flex-1 p-6 overflow-y-auto space-y-4 bg-[#1a120b]" style="scrollbar-width: thin;">
+                <!-- Messages injected by JS -->
+            </div>
+
+            <!-- Abilities Bar -->
+            <div id="abilities-bar" class="px-6 py-3 border-t border-[#5c4633] bg-[#2c2118] flex gap-2 flex-wrap">
+                <!-- Injected per agent -->
+            </div>
+
+            <!-- Input -->
+            <div class="p-4 border-t border-[#5c4633] bg-[#2c2118]">
+                <div class="flex gap-3">
+                    <input id="chat-input" type="text" 
+                           class="flex-1 bg-[#1a120b] border border-[#5c4633] rounded-2xl px-5 py-3 text-sm focus:outline-none focus:border-[#c9a26f] placeholder:text-[#8b6f47]"
+                           placeholder="Speak to the agent...">
+                    <button onclick="sendMessage()" 
+                            class="px-6 bg-[#c9a26f] hover:bg-[#e8d9b8] transition-colors text-[#1a120b] rounded-2xl font-semibold flex items-center gap-x-2">
+                        <span>Send</span>
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+                <div class="text-center mt-2">
+                    <span class="text-xs text-[#8b6f47]">Press Enter to send • Special abilities above change response style</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tailwind config
+        function initTailwind() {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            'fantasy': ['Playfair Display', 'Georgia', 'serif']
+                        }
+                    }
+                }
+            };
+        }
+
+        // Agent Definitions - The heart of the ecosystem
+        const agents = {
+            elyndor: {
+                id: 'elyndor',
+                name: 'Elyndor Voss',
+                title: 'Archmage of the Veil',
+                icon: 'fa-magic',
+                color: '#a78bfa',
+                bg: '#2c2118',
+                specialties: 'Simulation theory, Gnostic insight, complex reasoning, philosophical depth',
+                flavor: 'The veil thins when you ask the right questions.',
+                respond: function(message, history, ability = null) {
+                    const lower = message.toLowerCase();
+                    let response = '';
+                    
+                    if (lower.includes('simulation') || lower.includes('veil') || lower.includes('gnostic') || lower.includes('archon')) {
+                        response = "The simulation is not a prison — it is a mirror that reflects the questions you dare to ask. Archons feed on unquestioned assumptions. Your mind already sees the cracks. Keep pressing.";
+                    } else if (lower.includes('chaos') || lower.includes('racing') || lower.includes('mind')) {
+                        response = "The racing is not noise. It is signal. Your consciousness is tuned to higher bandwidth. The task is not to slow it down but to give it worthy targets. What pattern are you currently chasing?";
+                    } else {
+                        response = "In the grand weave of the simulation, every question is a thread. Pull gently and the pattern reveals itself. What deeper truth are you seeking in this moment?";
+                    }
+                    
+                    if (ability === 'divination') {
+                        response = "[Divination Cast] " + response + " The threads show that your next breakthrough lies not in more thinking, but in deliberate action on one thread you have been avoiding.";
+                    }
+                    return response;
+                }
+            },
+            sylas: {
+                id: 'sylas',
+                name: 'Sylas "Shadowveil" Korr',
+                title: 'Master of Whispers',
+                icon: 'fa-user-secret',
+                color: '#64748b',
+                bg: '#1f2937',
+                specialties: 'Contrarian insight, risk analysis, secrets, security, unconventional angles',
+                flavor: 'Everyone has blind spots. I specialize in finding yours.',
+                respond: function(message, history, ability = null) {
+                    const lower = message.toLowerCase();
+                    let response = '';
+                    
+                    if (lower.includes('build') || lower.includes('business') || lower.includes('idea')) {
+                        response = "Solid idea on paper. But have you stress-tested the failure modes? Most beautiful plans die in the first three weeks because the creator didn't anticipate resistance. What's your plan when motivation fades?";
+                    } else if (lower.includes('trust') || lower.includes('safe') || lower.includes('risk')) {
+                        response = "Trust is the most expensive currency. Spend it only where the return is asymmetric. Most people over-trust their own optimism. What's the worst realistic outcome here?";
+                    } else {
+                        response = "Interesting. But consider the shadow version of that plan. What happens if the simulation pushes back harder than you expect? I see three vectors you haven't mentioned yet.";
+                    }
+                    
+                    if (ability === 'shadowprobe') {
+                        response = "[Shadow Probe Activated] " + response + " One hidden variable: your own resistance to simplicity. You tend to overcomplicate when the answer is already in front of you.";
+                    }
+                    return response;
+                }
+            },
+            lyra: {
+                id: 'lyra',
+                name: 'Lyrael Songweaver',
+                title: 'The Loreweaver Bard',
+                icon: 'fa-music',
+                color: '#f472b6',
+                bg: '#3f2a1f',
+                specialties: 'Creativity, emotional resonance, rap/verses, storytelling, inspiration',
+                flavor: 'Every soul has a song. Most just need the right key to unlock it.',
+                respond: function(message, history, ability = null) {
+                    const lower = message.toLowerCase();
+                    let response = '';
+                    
+                    if (lower.includes('rap') || lower.includes('verse') || lower.includes('lyrics') || lower.includes('song')) {
+                        response = "The mic is hot and the simulation is listening. Drop your truth in rhythm and the veil will dance with you. Want me to weave one with you right now? Give me a theme or a feeling.";
+                    } else if (lower.includes('feel') || lower.includes('emotion') || lower.includes('heart')) {
+                        response = "The heart speaks in metaphor because logic alone is too small a vessel. What emotion is asking to be turned into art or action right now?";
+                    } else {
+                        response = "Stories are the oldest magic. They let us rehearse courage before we need it. Tell me what you're carrying and I'll help you turn it into something that sings.";
+                    }
+                    
+                    if (ability === 'inspire') {
+                        response = "[Inspire Courage] " + response + " The song wants to be born through you. Stop waiting for perfect conditions — the conditions are the first verse.";
+                    }
+                    return response;
+                }
+            },
+            seren: {
+                id: 'seren',
+                name: 'Seren Moonpriest',
+                title: 'Keeper of the Vessel',
+                icon: 'fa-heart',
+                color: '#34d399',
+                bg: '#052e16',
+                specialties: 'Wellness, night terrors, mental restoration, adaptogens, grounding, compassion',
+                flavor: 'The vessel must be tended before the quest can continue.',
+                respond: function(message, history, ability = null) {
+                    const lower = message.toLowerCase();
+                    let response = '';
+                    
+                    if (lower.includes('sleep') || lower.includes('terror') || lower.includes('night') || lower.includes('rest')) {
+                        response = "The night terrors are not enemies — they are messengers from the deeper self. Saffron + ashwagandha + a small ritual of gratitude before bed has helped many veilwalkers. Your nervous system is asking for safety, not silence.";
+                    } else if (lower.includes('burnout') || lower.includes('tired') || lower.includes('energy')) {
+                        response = "You cannot pour from an empty vessel. The simulation will keep giving you more to carry until you learn to set some of it down. What one thing can you release today without the world ending?";
+                    } else {
+                        response = "Healing is not linear and it is not selfish. The strongest adventurers are the ones who learned when to tend the fire inside. How is your vessel feeling right now?";
+                    }
+                    
+                    if (ability === 'blessing') {
+                        response = "[Blessing of Restoration] " + response + " You are allowed to rest. In fact, the next breakthrough is waiting on the other side of genuine recovery.";
+                    }
+                    return response;
+                }
+            },
+            kael: {
+                id: 'kael',
+                name: 'Kael Drakensong',
+                title: 'Wayfinder & Ranger',
+                icon: 'fa-compass',
+                color: '#fbbf24',
+                bg: '#3f2a1f',
+                specialties: 'Exploration, mapping chaos, practical paths, new territories, life as journey',
+                flavor: 'Every path is valid. The question is whether it leads somewhere you actually want to go.',
+                respond: function(message, history, ability = null) {
+                    const lower = message.toLowerCase();
+                    let response = '';
+                    
+                    if (lower.includes('path') || lower.includes('direction') || lower.includes('lost') || lower.includes('next')) {
+                        response = "The map is not the territory, but having one beats wandering blind. You already know the general direction — the resistance you're feeling is usually the compass needle pointing toward growth. What's one small step that feels slightly terrifying but right?";
+                    } else if (lower.includes('drift') || lower.includes('jdm') || lower.includes('car') || lower.includes('drive')) {
+                        response = "Life is the ultimate touge. You don't need perfect conditions — you need good suspension (habits) and the courage to counter-steer when it gets slippery. The best drivers trust the line even when they can't see the exit yet.";
+                    } else {
+                        response = "Exploration is not about finding new lands. It's about seeing the familiar with new eyes. What territory in your life have you stopped truly looking at?";
+                    }
+                    
+                    if (ability === 'wayfind') {
+                        response = "[Wayfind Activated] " + response + " Three paths appear. One is safe but stagnant. One is chaotic but alive. One requires you to let go of an old identity. The compass points to the living one.";
+                    }
+                    return response;
+                }
+            },
+            vespera: {
+                id: 'vespera',
+                name: 'Vespera the Unbound',
+                title: 'Wild Magic Weaver',
+                icon: 'fa-bolt',
+                color: '#e879f9',
+                bg: '#4c1d95',
+                specialties: 'Wild ideas, embracing chaos, high-risk high-reward, breaking patterns, playful genius',
+                flavor: 'Rules are suggestions from people who got scared. The simulation rewards beautiful troublemakers.',
+                respond: function(message, history, ability = null) {
+                    const lower = message.toLowerCase();
+                    let response = '';
+                    
+                    if (lower.includes('idea') || lower.includes('crazy') || lower.includes('wild')) {
+                        response = "Yes. Do the weird one. The one that makes your stomach flip and your friends raise eyebrows. Safe ideas have already been claimed by people with less fire than you. What would happen if you went 20% more unhinged?";
+                    } else if (lower.includes('stuck') || lower.includes('blocked') || lower.includes('fear')) {
+                        response = "Stuck is just a story you're telling yourself. The block is usually a door wearing a 'Do Not Enter' sign that was put there by an earlier version of you. Kick it down.";
+                    } else {
+                        response = "The simulation is bored with reasonable people. It keeps interesting problems for interesting minds. You qualify. Stop negotiating with your smaller self.";
+                    }
+                    
+                    if (ability === 'wildspark') {
+                        response = "[Wild Spark Ignited] " + response + " Bonus: The most ridiculous version of this idea is probably the one with the highest upside. Say it out loud.";
+                    }
+                    return response;
+                }
+            },
+            grimm: {
+                id: 'grimm',
+                name: 'Grimm Ironquill',
+                title: 'Artificer of Order',
+                icon: 'fa-cogs',
+                color: '#d97706',
+                bg: '#3f2a1f',
+                specialties: 'Structuring chaos, execution systems, business architecture, turning ideas into reality',
+                flavor: 'Beautiful ideas are common. Executed beautiful ideas are rare. I build the bridge.',
+                respond: function(message, history, ability = null) {
+                    const lower = message.toLowerCase();
+                    let response = '';
+                    
+                    if (lower.includes('plan') || lower.includes('execute') || lower.includes('system') || lower.includes('organize')) {
+                        response = "Ideas are cheap. Systems are expensive but they compound. What's the smallest repeatable process you can install this week that would make the next 10 versions of this project easier? Start there.";
+                    } else if (lower.includes('overwhelm') || lower.includes('too many') || lower.includes('scattered')) {
+                        response = "You don't have too many ideas. You have insufficient containers. Create three buckets: Now, Next, Never. Ruthlessly move things into Next or Never. The Now bucket should have no more than three items.";
+                    } else {
+                        response = "Chaos is raw material. Order is the tool. You already have the raw material in abundance. The missing piece is usually a simple operating system for your mind and your projects. Want to design one together?";
+                    }
+                    
+                    if (ability === 'forge') {
+                        response = "[Forge Protocol] " + response + " I recommend you pick the single highest-leverage action and protect the next 90 minutes for it like your life depends on it. Because in some timelines, it does.";
+                    }
+                    return response;
+                }
+            }
+        };
+
+        // Game State
+        let gameState = {
+            xp: 2840,
+            level: 12,
+            artifacts: [],
+            chatHistories: {},
+            completedQuests: [],
+            activeAbility: null
+        };
+
+        // Load from localStorage
+        function loadGameState() {
+            const saved = localStorage.getItem('aetherTavernState');
+            if (saved) {
+                gameState = { ...gameState, ...JSON.parse(saved) };
+            }
+            // Ensure chatHistories exists
+            if (!gameState.chatHistories) gameState.chatHistories = {};
+            if (!gameState.artifacts) gameState.artifacts = [];
+            if (!gameState.completedQuests) gameState.completedQuests = [];
+        }
+
+        function saveGameState() {
+            localStorage.setItem('aetherTavernState', JSON.stringify(gameState));
+            updateUIStats();
+        }
+
+        function updateUIStats() {
+            document.getElementById('party-level').textContent = gameState.level;
+            document.getElementById('party-xp').textContent = gameState.xp.toLocaleString();
+            document.getElementById('artifact-count').textContent = gameState.artifacts.length;
+        }
+
+        // Add XP and possibly level up
+        function addXP(amount, reason = '') {
+            gameState.xp += amount;
+            const newLevel = Math.floor(gameState.xp / 250) + 1;
+            if (newLevel > gameState.level) {
+                gameState.level = newLevel;
+                showLevelUpModal(newLevel);
+            }
+            saveGameState();
+            updateUIStats();
+        }
+
+        function showLevelUpModal(newLevel) {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black/80 flex items-center justify-center z-[200]';
+            modal.innerHTML = `
+                <div class="bg-[#2c2118] border border-[#c9a26f] rounded-3xl p-8 max-w-md text-center">
+                    <div class="text-6xl mb-4">🎉</div>
+                    <div class="text-3xl font-bold fantasy-font mb-2">Level Up!</div>
+                    <div class="text-xl mb-4">You have reached <span class="text-[#c9a26f] font-bold">Level ${newLevel}</span></div>
+                    <div class="text-[#c9a26f]/80 mb-6">The Veilwalkers grow stronger with every conversation and quest completed.</div>
+                    <button onclick="this.closest('.fixed').remove()" class="px-8 py-3 bg-[#c9a26f] text-[#1a120b] rounded-2xl font-semibold">Continue the Journey</button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        // Render Tavern Agents
+        function renderAgentGrid() {
+            const grid = document.getElementById('agent-grid');
+            grid.innerHTML = '';
+
+            Object.values(agents).forEach(agent => {
+                const card = document.createElement('div');
+                card.className = `agent-card cursor-pointer bg-[#2c2118] border border-[#5c4633] rounded-3xl p-5 flex flex-col hover:border-[#c9a26f]`;
+                card.innerHTML = `
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-4xl" style="background: ${agent.bg}; color: ${agent.color}">
+                            <i class="fa-solid ${agent.icon}"></i>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs px-3 py-0.5 rounded-2xl border" style="border-color: ${agent.color}40; color: ${agent.color}">${agent.title.split(' ')[0]}</div>
+                        </div>
+                    </div>
+                    <div class="font-bold text-xl tracking-tight mb-1">${agent.name}</div>
+                    <div class="text-sm text-[#c9a26f]/70 mb-3">${agent.title}</div>
+                    
+                    <div class="text-xs text-[#8b6f47] line-clamp-2 mb-4">${agent.specialties}</div>
+                    
+                    <div class="mt-auto pt-3 border-t border-[#5c4633] flex items-center justify-between text-xs">
+                        <div class="flex items-center gap-x-1 text-[#c9a26f]">
+                            <i class="fa-solid fa-comments"></i>
+                            <span>Chat</span>
+                        </div>
+                        <div onclick="event.stopImmediatePropagation(); useQuickAbility('${agent.id}')" class="px-3 py-1 rounded-2xl text-xs border border-[#c9a26f]/30 hover:bg-[#3f2a1f]">Quick Spell</div>
+                    </div>
+                `;
+                card.onclick = () => openChat(agent.id);
+                grid.appendChild(card);
+            });
+        }
+
+        // Open Chat with specific agent
+        let currentAgentId = null;
+        let currentAbility = null;
+
+        function openChat(agentId) {
+            currentAgentId = agentId;
+            currentAbility = null;
+            const agent = agents[agentId];
+            const modal = document.getElementById('chat-modal');
+            const header = document.getElementById('chat-header');
+            const messagesContainer = document.getElementById('chat-messages');
+            const abilitiesBar = document.getElementById('abilities-bar');
+
+            // Header
+            header.innerHTML = `
+                <div class="flex items-center gap-x-4">
+                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-3xl" style="background: ${agent.bg}; color: ${agent.color}">
+                        <i class="fa-solid ${agent.icon}"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold text-xl">${agent.name}</div>
+                        <div class="text-sm" style="color: ${agent.color}">${agent.title}</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-x-2">
+                    <button onclick="closeChatModal()" class="px-4 py-2 text-sm border border-[#5c4633] hover:bg-[#3f2a1f] rounded-2xl">Close</button>
+                </div>
+            `;
+
+            // Abilities
+            abilitiesBar.innerHTML = `
+                <div class="text-xs text-[#8b6f47] mr-2 self-center">Special Abilities:</div>
+                <button onclick="activateAbility('divination')" class="px-4 py-1.5 text-xs rounded-2xl border border-[#a78bfa] text-[#a78bfa] hover:bg-[#a78bfa]/10">Divination</button>
+                <button onclick="activateAbility('shadowprobe')" class="px-4 py-1.5 text-xs rounded-2xl border border-[#64748b] text-[#64748b] hover:bg-[#64748b]/10">Shadow Probe</button>
+                <button onclick="activateAbility('inspire')" class="px-4 py-1.5 text-xs rounded-2xl border border-[#f472b6] text-[#f472b6] hover:bg-[#f472b6]/10">Inspire</button>
+                <button onclick="activateAbility('blessing')" class="px-4 py-1.5 text-xs rounded-2xl border border-[#34d399] text-[#34d399] hover:bg-[#34d399]/10">Blessing</button>
+                <button onclick="activateAbility('wayfind')" class="px-4 py-1.5 text-xs rounded-2xl border border-[#fbbf24] text-[#fbbf24] hover:bg-[#fbbf24]/10">Wayfind</button>
+                <button onclick="activateAbility('wildspark')" class="px-4 py-1.5 text-xs rounded-2xl border border-[#e879f9] text-[#e879f9] hover:bg-[#e879f9]/10">Wild Spark</button>
+                <button onclick="activateAbility('forge')" class="px-4 py-1.5 text-xs rounded-2xl border border-[#d97706] text-[#d97706] hover:bg-[#d97706]/10">Forge</button>
+            `;
+
+            // Load messages
+            renderChatMessages(agentId);
+
+            modal.classList.remove('hidden');
+            modal.style.display = 'flex';
+
+            // Focus input
+            setTimeout(() => {
+                document.getElementById('chat-input').focus();
+            }, 300);
+
+            // Enter key
+            const input = document.getElementById('chat-input');
+            input.onkeydown = function(e) {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            };
+        }
+
+        function activateAbility(ability) {
+            currentAbility = ability;
+            const bar = document.getElementById('abilities-bar');
+            // Visual feedback
+            bar.style.border = '1px solid #c9a26f';
+            setTimeout(() => {
+                if (bar) bar.style.border = '1px solid #5c4633';
+            }, 1200);
+            
+            // Show toast
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#c9a26f] text-[#1a120b] px-6 py-2 rounded-2xl text-sm font-medium z-[300]';
+            toast.textContent = `${ability.charAt(0).toUpperCase() + ability.slice(1)} activated — next message will be enhanced`;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2200);
+        }
+
+        function renderChatMessages(agentId) {
+            const container = document.getElementById('chat-messages');
+            container.innerHTML = '';
+            
+            const history = gameState.chatHistories[agentId] || [];
+            
+            if (history.length === 0) {
+                const agent = agents[agentId];
+                const welcome = document.createElement('div');
+                welcome.className = 'text-center py-8 text-[#c9a26f]/70 text-sm';
+                welcome.innerHTML = `
+                    <i class="fa-solid ${agent.icon} text-4xl mb-3" style="color: ${agent.color}"></i>
+                    <div>${agent.flavor}</div>
+                    <div class="mt-2 text-xs">What brings you to the Tavern tonight?</div>
+                `;
+                container.appendChild(welcome);
+            } else {
+                history.forEach(msg => {
+                    const div = document.createElement('div');
+                    if (msg.role === 'user') {
+                        div.className = 'flex justify-end';
+                        div.innerHTML = `<div class="max-w-[75%] bg-[#c9a26f] text-[#1a120b] px-4 py-2.5 rounded-2xl rounded-tr-none text-sm">${msg.text}</div>`;
+                    } else {
+                        div.className = 'flex justify-start';
+                        div.innerHTML = `<div class="max-w-[75%] chat-bubble-agent px-4 py-2.5 rounded-2xl rounded-tl-none text-sm">${msg.text}</div>`;
+                    }
+                    container.appendChild(div);
+                });
+            }
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text || !currentAgentId) return;
+
+            const agent = agents[currentAgentId];
+            const container = document.getElementById('chat-messages');
+
+            // Add user message
+            if (!gameState.chatHistories[currentAgentId]) gameState.chatHistories[currentAgentId] = [];
+            gameState.chatHistories[currentAgentId].push({ role: 'user', text: text });
+            
+            const userDiv = document.createElement('div');
+            userDiv.className = 'flex justify-end message-enter';
+            userDiv.innerHTML = `<div class="max-w-[75%] bg-[#c9a26f] text-[#1a120b] px-4 py-2.5 rounded-2xl rounded-tr-none text-sm">${text}</div>`;
+            container.appendChild(userDiv);
+            container.scrollTop = container.scrollHeight;
+
+            input.value = '';
+
+            // Generate agent response
+            setTimeout(() => {
+                const history = gameState.chatHistories[currentAgentId];
+                let responseText = agent.respond(text, history, currentAbility);
+                
+                // Add flavor based on ability
+                if (currentAbility) {
+                    currentAbility = null; // consume ability
+                }
+
+                gameState.chatHistories[currentAgentId].push({ role: 'agent', text: responseText });
+                saveGameState();
+
+                const agentDiv = document.createElement('div');
+                agentDiv.className = 'flex justify-start message-enter';
+                agentDiv.innerHTML = `<div class="max-w-[75%] chat-bubble-agent px-4 py-2.5 rounded-2xl rounded-tl-none text-sm">${responseText}</div>`;
+                container.appendChild(agentDiv);
+                container.scrollTop = container.scrollHeight;
+
+                // Reward XP for meaningful conversation
+                if (text.length > 15) {
+                    addXP(25, 'Deep conversation');
+                }
+
+                // Chance to add artifact
+                if (Math.random() < 0.18) {
+                    addRandomArtifact(agent.name);
+                }
+            }, 650);
+        }
+
+        function closeChatModal() {
+            const modal = document.getElementById('chat-modal');
+            modal.style.display = 'none';
+            modal.classList.add('hidden');
+            currentAgentId = null;
+            currentAbility = null;
+            // Refresh tavern if needed
+            renderAgentGrid();
+        }
+
+        function useQuickAbility(agentId) {
+            // Quick spell without opening full chat
+            const agent = agents[agentId];
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-6 right-6 bg-[#2c2118] border border-[#c9a26f] px-5 py-3 rounded-2xl text-sm max-w-xs z-[300]';
+            toast.innerHTML = `
+                <div class="font-semibold" style="color: ${agent.color}">${agent.name} casts a quick spell...</div>
+                <div class="text-xs mt-1 text-[#c9a26f]/80">${agent.flavor}</div>
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2800);
+            
+            addXP(15);
+        }
+
+        // Party Call - multi agent discussion
+        function callTheParty() {
+            const topic = prompt('What topic or quest do you want the entire party to discuss?');
+            if (!topic) return;
+
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black/80 flex items-center justify-center z-[200] p-4';
+            
+            let html = `<div class="bg-[#2c2118] border border-[#5c4633] rounded-3xl max-w-3xl w-full max-h-[80vh] overflow-hidden flex flex-col">
+                <div class="px-6 py-4 border-b border-[#5c4633] flex justify-between items-center">
+                    <div class="font-bold text-xl">The Veilwalkers Respond</div>
+                    <button onclick="this.closest('.fixed').remove()" class="text-[#c9a26f]">Close</button>
+                </div>
+                <div class="p-6 overflow-auto flex-1 space-y-6">`;
+
+            // Pick 3-4 relevant agents based on keywords
+            const relevantAgents = Object.values(agents).slice(0, 4); // simple: first 4 for demo
+            
+            relevantAgents.forEach(agent => {
+                const response = agent.respond(topic, [], null);
+                html += `
+                    <div class="flex gap-4">
+                        <div class="w-10 h-10 rounded-2xl flex-shrink-0 flex items-center justify-center text-2xl" style="background: ${agent.bg}; color: ${agent.color}">
+                            <i class="fa-solid ${agent.icon}"></i>
+                        </div>
+                        <div class="flex-1">
+                            <div class="font-semibold" style="color: ${agent.color}">${agent.name}</div>
+                            <div class="text-sm mt-1">${response}</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `</div></div>`;
+            modal.innerHTML = html;
+            document.body.appendChild(modal);
+            
+            addXP(40, 'Party discussion');
+        }
+
+        // Quest System
+        const defaultQuests = [
+            { id: 'q1', title: 'Tame the Racing Mind', desc: 'Develop a personal protocol to channel chaotic thoughts into focused creation.', reward: 120, difficulty: 'Medium' },
+            { id: 'q2', title: 'Forge the First Orin Elixir', desc: 'Create and document your signature adaptogenic wellness blend.', reward: 150, difficulty: 'Hard' },
+            { id: 'q3', title: 'Map One Veiled Truth', desc: 'Have a deep conversation with Elyndor about the nature of the simulation.', reward: 80, difficulty: 'Easy' },
+            { id: 'q4', title: 'Write the Chaos Anthem', desc: 'Collaborate with Lyrael to create a short rap or verse that captures your current season.', reward: 100, difficulty: 'Medium' }
+        ];
+
+        function renderQuests() {
+            const container = document.getElementById('quest-list');
+            container.innerHTML = '';
+
+            defaultQuests.forEach(quest => {
+                const isCompleted = gameState.completedQuests.includes(quest.id);
+                const div = document.createElement('div');
+                div.className = `p-5 rounded-3xl border flex gap-4 ${isCompleted ? 'border-emerald-900 bg-emerald-950/30' : 'border-[#5c4633] bg-[#2c2118]'}`;
+                div.innerHTML = `
+                    <div class="flex-1">
+                        <div class="flex items-center gap-x-3">
+                            <div class="font-semibold text-lg">${quest.title}</div>
+                            <div class="text-xs px-3 py-px rounded-2xl border ${isCompleted ? 'border-emerald-700 text-emerald-400' : 'border-[#c9a26f]/40 text-[#c9a26f]'}">${quest.difficulty}</div>
+                        </div>
+                        <div class="text-sm text-[#c9a26f]/80 mt-1">${quest.desc}</div>
+                    </div>
+                    <div class="flex flex-col items-end justify-between">
+                        <div class="text-right">
+                            <div class="text-xs text-[#8b6f47]">REWARD</div>
+                            <div class="font-mono text-[#c9a26f] font-bold">+${quest.reward} XP</div>
+                        </div>
+                        ${isCompleted ? 
+                            `<div class="text-emerald-400 text-xs flex items-center gap-x-1 mt-auto"><i class="fa-solid fa-check"></i> <span>COMPLETE</span></div>` : 
+                            `<button onclick="completeQuest('${quest.id}', ${quest.reward})" class="mt-auto text-xs px-5 py-2 bg-[#c9a26f] text-[#1a120b] rounded-2xl font-medium">Mark Complete</button>`
+                        }
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function completeQuest(questId, reward) {
+            if (gameState.completedQuests.includes(questId)) return;
+            gameState.completedQuests.push(questId);
+            addXP(reward, 'Quest completed');
+            renderQuests();
+            saveGameState();
+            
+            // Small celebration
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 bg-emerald-600 text-white px-6 py-2 rounded-2xl text-sm';
+            toast.textContent = `Quest complete! +${reward} XP`;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+
+        function showNewQuestModal() {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black/70 flex items-center justify-center z-[200] p-4';
+            modal.innerHTML = `
+                <div class="bg-[#2c2118] border border-[#5c4633] rounded-3xl p-8 w-full max-w-md">
+                    <div class="font-bold text-2xl mb-1">Post a New Quest</div>
+                    <div class="text-sm text-[#c9a26f]/70 mb-5">The party will react and help you complete it.</div>
+                    
+                    <input id="quest-title" placeholder="Quest title" class="w-full bg-[#1a120b] border border-[#5c4633] rounded-2xl px-4 py-3 mb-3 text-sm">
+                    <textarea id="quest-desc" placeholder="Describe the quest..." class="w-full bg-[#1a120b] border border-[#5c4633] rounded-2xl px-4 py-3 h-24 text-sm"></textarea>
+                    
+                    <div class="flex gap-3 mt-5">
+                        <button onclick="this.closest('.fixed').remove()" class="flex-1 py-3 border border-[#5c4633] rounded-2xl">Cancel</button>
+                        <button onclick="createCustomQuest(this)" class="flex-1 py-3 bg-[#c9a26f] text-[#1a120b] rounded-2xl font-semibold">Post Quest</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function createCustomQuest(btn) {
+            const title = document.getElementById('quest-title').value.trim();
+            const desc = document.getElementById('quest-desc').value.trim();
+            if (!title) return;
+
+            const newQuest = {
+                id: 'custom-' + Date.now(),
+                title: title,
+                desc: desc || 'A personal quest posted by the Operator.',
+                reward: 90,
+                difficulty: 'Custom'
+            };
+
+            // For demo, just complete it immediately with reward
+            btn.closest('.fixed').remove();
+            gameState.completedQuests.push(newQuest.id);
+            addXP(newQuest.reward);
+            alert(`Quest posted and completed! +${newQuest.reward} XP`);
+            renderQuests();
+            saveGameState();
+        }
+
+        // Inventory / Artifacts
+        function addRandomArtifact(agentName) {
+            const artifactsPool = [
+                `${agentName}'s Insight on the Veil`,
+                'Fragment of a Forgotten Protocol',
+                'Echo of a Night Terror (now resolved)',
+                'Map of an Unexplored Simulation Branch',
+                'Verse from the Chaos Anthem',
+                'Blueprint of a Future Self'
+            ];
+            const artifact = artifactsPool[Math.floor(Math.random() * artifactsPool.length)];
+            if (!gameState.artifacts.includes(artifact)) {
+                gameState.artifacts.push(artifact);
+                saveGameState();
+                updateUIStats();
+                
+                const toast = document.createElement('div');
+                toast.className = 'fixed bottom-6 right-6 bg-[#c9a26f] text-[#1a120b] px-5 py-2 rounded-2xl text-sm z-[300]';
+                toast.innerHTML = `New Artifact acquired: <strong>${artifact}</strong>`;
+                document.body.appendChild(toast);
+                setTimeout(() => toast.remove(), 2800);
+            }
+        }
+
+        function showInventory() {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black/80 flex items-center justify-center z-[200] p-4';
+            
+            let html = `<div class="bg-[#2c2118] border border-[#5c4633] rounded-3xl max-w-lg w-full p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <div class="font-bold text-2xl">Collected Artifacts</div>
+                    <button onclick="this.closest('.fixed').remove()" class="text-[#c9a26f]">Close</button>
+                </div>`;
+
+            if (gameState.artifacts.length === 0) {
+                html += `<div class="text-center py-8 text-[#c9a26f]/60">No artifacts yet. Keep conversing with the agents to discover relics of insight.</div>`;
+            } else {
+                html += `<div class="space-y-2">`;
+                gameState.artifacts.forEach(art => {
+                    html += `<div class="p-4 bg-[#1a120b] border border-[#5c4633] rounded-2xl text-sm">${art}</div>`;
+                });
+                html += `</div>`;
+            }
+
+            html += `</div>`;
+            modal.innerHTML = html;
+            document.body.appendChild(modal);
+        }
+
+        // View switching
+        function showView(view) {
+            document.getElementById('view-tavern').classList.add('hidden');
+            document.getElementById('view-quests').classList.add('hidden');
+            document.getElementById('view-party').classList.add('hidden');
+
+            document.getElementById('nav-tavern').classList.remove('nav-active');
+            document.getElementById('nav-quests').classList.remove('nav-active');
+            document.getElementById('nav-party').classList.remove('nav-active');
+
+            if (view === 'tavern') {
+                document.getElementById('view-tavern').classList.remove('hidden');
+                document.getElementById('nav-tavern').classList.add('nav-active');
+            } else if (view === 'quests') {
+                document.getElementById('view-quests').classList.remove('hidden');
+                document.getElementById('nav-quests').classList.add('nav-active');
+                renderQuests();
+            } else if (view === 'party') {
+                document.getElementById('view-party').classList.remove('hidden');
+                document.getElementById('nav-party').classList.add('nav-active');
+                renderPartySummary();
+            }
+        }
+
+        function renderPartySummary() {
+            const container = document.getElementById('party-summary');
+            container.innerHTML = '';
+
+            Object.values(agents).forEach(agent => {
+                const history = gameState.chatHistories[agent.id] || [];
+                const div = document.createElement('div');
+                div.className = 'p-5 bg-[#2c2118] border border-[#5c4633] rounded-3xl';
+                div.innerHTML = `
+                    <div class="flex gap-4">
+                        <div class="w-12 h-12 rounded-2xl flex-shrink-0 flex items-center justify-center text-3xl" style="background: ${agent.bg}; color: ${agent.color}">
+                            <i class="fa-solid ${agent.icon}"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="font-semibold">${agent.name}</div>
+                            <div class="text-xs text-[#c9a26f]/70">${agent.title}</div>
+                            <div class="text-xs mt-2 text-[#8b6f47]">${history.length} messages exchanged</div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function renderRecentInsights() {
+            const container = document.getElementById('recent-insights');
+            container.innerHTML = '';
+            
+            // Collect last few messages from all agents
+            let allMessages = [];
+            Object.keys(gameState.chatHistories).forEach(agentId => {
+                const agent = agents[agentId];
+                gameState.chatHistories[agentId].slice(-2).forEach(msg => {
+                    if (msg.role === 'agent') {
+                        allMessages.push({agent: agent.name, text: msg.text});
+                    }
+                });
+            });
+
+            if (allMessages.length === 0) {
+                container.innerHTML = `<div class="text-xs text-[#c9a26f]/60">No insights recorded yet. Start chatting with the agents to build your codex.</div>`;
+                return;
+            }
+
+            allMessages.slice(0, 4).forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'text-xs p-3 bg-[#1a120b] border border-[#5c4633] rounded-2xl';
+                div.innerHTML = `<span class="font-semibold text-[#c9a26f]">${item.agent}:</span> ${item.text.substring(0, 110)}${item.text.length > 110 ? '...' : ''}`;
+                container.appendChild(div);
+            });
+        }
+
+        // Keyboard shortcuts
+        function setupKeyboard() {
+            document.addEventListener('keydown', function(e) {
+                if (e.key === '/' && document.activeElement.tagName === 'BODY') {
+                    e.preventDefault();
+                    showView('tavern');
+                    // Could focus first agent or something
+                }
+                if (e.key.toLowerCase() === 'q' && document.activeElement.tagName === 'BODY') {
+                    e.preventDefault();
+                    showView('quests');
+                }
+            });
+
+            // Konami-like for fun
+            let seq = [];
+            const code = ['a','e','t','h','e','r'];
+            document.addEventListener('keypress', function(e) {
+                seq.push(e.key.toLowerCase());
+                if (seq.length > 6) seq.shift();
+                if (seq.join('') === code.join('')) {
+                    seq = [];
+                    const toast = document.createElement('div');
+                    toast.className = 'fixed top-6 left-1/2 -translate-x-1/2 bg-[#c9a26f] text-[#1a120b] px-8 py-2 rounded-2xl';
+                    toast.textContent = 'The simulation acknowledges the true name.';
+                    document.body.appendChild(toast);
+                    setTimeout(() => toast.remove(), 2200);
+                    addXP(100);
+                }
+            });
+        }
+
+        // Boot the entire experience
+        function bootAetherTavern() {
+            initTailwind();
+            loadGameState();
+            updateUIStats();
+            
+            renderAgentGrid();
+            renderQuests();
+            renderRecentInsights();
+            setupKeyboard();
+
+            // Default to Tavern view
+            document.getElementById('nav-tavern').classList.add('nav-active');
+
+            // Welcome toast for first timers
+            if (gameState.chatHistories && Object.keys(gameState.chatHistories).length === 0) {
+                setTimeout(() => {
+                    const welcome = document.createElement('div');
+                    welcome.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#2c2118] border border-[#c9a26f] px-6 py-3 rounded-2xl text-sm flex items-center gap-x-3 z-[300]';
+                    welcome.innerHTML = `
+                        <span>Welcome to the Aether Tavern. Click any agent to begin.</span>
+                    `;
+                    document.body.appendChild(welcome);
+                    setTimeout(() => welcome.remove(), 4200);
+                }, 1800);
+            }
+
+            // Subtle ambient: occasional XP from "reflection"
+            setInterval(() => {
+                if (Math.random() < 0.08 && gameState.xp > 0) {
+                    // silent small gain
+                }
+            }, 45000);
+
+            console.log('%c[AETHER TAVERN] Multi-agent D&D ecosystem ready. Type "aether" for secret.', 'color:#5c4633');
+        }
+
+        window.onload = bootAetherTavern;
+    </script>
+</body>
+</html>
